@@ -1,0 +1,50 @@
+version: "3.9"
+
+services:
+  dzen-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: dzen-api
+    init: true
+    ports:
+      - "8021:8021"
+    deploy:
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 5
+        window: 120s
+      resources:
+        limits:
+          cpus: "0.70"
+          memory: 3g
+        reservations:
+          cpus: "0.5"
+          memory: 2g
+    blkio_config:
+      weight: 300
+    ulimits:
+      nofile:
+        soft: 512
+        hard: 1024
+    networks:
+      - common_backend
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: cloudflared-dzen
+    # Запуск туннеля по токену
+    command: tunnel --no-autoupdate run
+    environment:
+      # Добавь в .env переменную CLOUDFLARE_TUNNEL_TOKEN=....
+      - TUNNEL_TOKEN=eyJhIjoiMGU3NTRhNTBlMWM2M2EwNmZiYjAwZTRhYzcwYTU1NTgiLCJ0IjoiNTk4Njk3MjYtMjEwYS00MjkzLTk5YjgtMDE1M2I1ZGQ5MDUxIiwicyI6Ik9UZGpNbVk1TmpJdE5qZ3lNQzAwTVdSaUxXRTBaVEF0WXpFeU1qazBOV1l6TW1JdyJ9
+    depends_on:
+      - dzen-api
+    restart: unless-stopped
+    networks:
+      - common_backend
+
+networks:
+  common_backend:
+    external: true
